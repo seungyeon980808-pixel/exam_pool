@@ -10,6 +10,7 @@ from app.pdf_hwp_pipeline_models import LayoutStyle
 from app.pdf_hwp_raster_draft import _editable_variables
 from app.pdf_hwp_raster_ocr import (
     RasterOcrWord,
+    _paddle_pipeline,
     read_sidecar,
     recognize_raster_document,
     write_sidecar,
@@ -68,6 +69,26 @@ class _BogiChoiceGlyphOcr:
             RasterOcrWord("④ 7, ㄴ", (342, 270, 410, 292), 0.90),
             RasterOcrWord("⑤ㄴ,ㄷ", (448, 270, 510, 292), 0.99),
         )
+
+
+def test_korean_ocr_uses_cpu_sized_mobile_models() -> None:
+    # Given: a factory that records the machine-consumed PaddleOCR configuration.
+    option = str | bool | int | tuple[int, int, int]
+    captured: dict[str, option] = {}
+
+    def factory(**configuration: option) -> dict[str, option]:
+        captured.update(configuration)
+        return configuration
+
+    # When: the cached OCR pipeline is constructed.
+    _paddle_pipeline.cache_clear()
+    _paddle_pipeline(factory)
+
+    # Then: desktop CPU inference uses the compact Korean model pair.
+    assert captured["text_detection_model_name"] == "PP-OCRv5_mobile_det"
+    assert captured["text_recognition_model_name"] == "korean_PP-OCRv5_mobile_rec"
+    assert captured["text_det_input_shape"] == (3, 640, 640)
+    assert captured["enable_mkldnn"] is False
 
 
 def test_raster_formula_rules_restore_compact_time_intervals_and_initial_velocity() -> None:
@@ -194,10 +215,12 @@ def test_raster_draft_restores_confused_bogi_choice_glyphs(tmp_path: Path) -> No
 
 
 def test_standalone_launcher_bootstraps_ocr_in_an_isolated_runtime() -> None:
-    launcher = (Path(__file__).resolve().parents[1] / "PDF-HWP 웹앱 실행.bat").read_text(
-        encoding="utf-8",
-    )
+    launcher_path = Path(__file__).resolve().parents[1] / "PDF-HWP 웹앱 실행.bat"
+    launcher = launcher_path.read_text(encoding="utf-8")
 
     assert "pip install --target" in launcher
     assert "PDF_HWP_OCR_RUNTIME" in launcher
     assert "set \"PYTHONPATH=" in launcher
+    assert "set \"PYTHON_EXE=%~dp0.venv\\Scripts\\python.exe\"" in launcher
+    assert '"%PYTHON_EXE%" run_pdf_hwp_webapp.py' in launcher
+    assert b"\n" not in launcher_path.read_bytes().replace(b"\r\n", b"")
