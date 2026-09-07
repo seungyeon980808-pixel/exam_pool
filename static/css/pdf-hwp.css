@@ -84,12 +84,26 @@
 .ph-output-ready-list { display: grid; gap: var(--ph-space-xs); margin: 0; padding: 0; list-style: none; }
 .ph-output-ready-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ph-space-sm); padding: var(--ph-space-sm); border: 1px solid var(--ui-border); border-radius: var(--radius-sm); background: var(--ui-surface); }
 .ph-output-ready-item.is-selected { border-color: var(--ui-accent); }
+.ph-output-ready-item.is-preview-target { outline: 2px solid var(--ui-accent); outline-offset: 2px; background: var(--ui-accent-soft); }
 .ph-output-choice { display: inline-flex; align-items: center; gap: var(--ph-space-sm); min-inline-size: 0; }
-.ph-output-choice input { flex: none; }
+.ph-output-check, .ph-output-check input { flex: none; }
+.ph-output-check { display: inline-flex; cursor: pointer; }
+.ph-output-file-text { display: grid; min-inline-size: 0; inline-size: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ph-output-file-text:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .ph-output-filename { color: var(--ui-text); font-size: var(--ph-type-sm); font-weight: 700; word-break: break-all; }
+.ph-output-preview-hint { color: var(--ui-muted); font-size: var(--ph-type-xs); }
 .ph-output-ready-item a { white-space: nowrap; text-decoration: none; }
 .ph-output-ready-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ph-space-xs); }
 .ph-output-ready-actions #pdfHwpSelectedCount { margin-inline-end: auto; color: var(--ui-muted); font-size: var(--ph-type-xs); }
+.ph-output-preview-dialog { inline-size: min(1080px, calc(100% - 32px)); max-inline-size: none; block-size: min(860px, calc(100dvh - 32px)); max-block-size: none; padding: 0; border: 1px solid var(--ui-border-strong); border-radius: var(--radius-md); background: var(--ui-surface); color: var(--ui-text); }
+.ph-output-preview-dialog::backdrop { background: color-mix(in srgb, var(--ui-text) 42%, transparent); }
+.ph-output-preview-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--ph-space-sm); block-size: 100%; padding: var(--ph-space-lg); }
+.ph-output-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ph-space-md); }
+.ph-output-preview-head strong, .ph-output-preview-head span { display: block; }
+.ph-output-preview-head strong { margin-block-start: var(--ph-space-xs); font-size: var(--ph-type-lg); word-break: break-all; }
+.ph-output-preview-shell > p { margin: 0; color: var(--ui-muted); font-size: var(--ph-type-sm); }
+.ph-output-preview-shell iframe { inline-size: 100%; block-size: 100%; min-block-size: 360px; border: 1px solid var(--ui-border); border-radius: var(--radius-sm); background: var(--ui-surface-subtle); }
+.ph-output-preview-shell > a { justify-self: end; text-decoration: none; }
 .ph-palette-tools { margin-block-start: var(--ph-space-md); border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-surface); }
 .ph-palette-tools > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--ph-space-md); padding: var(--ph-space-md) var(--ph-space-lg); color: var(--ui-text); cursor: pointer; font-size: var(--ph-type-sm); font-weight: 700; list-style-position: inside; }
 .ph-palette-tools > summary span:last-child { color: var(--ui-muted); font-size: var(--ph-type-xs); font-weight: 400; }
@@ -313,6 +327,9 @@
   .ph-output-ready-item a { justify-self: start; }
   .ph-output-ready-actions { justify-content: flex-start; }
   .ph-output-ready-actions #pdfHwpSelectedCount { margin-inline-end: 0; inline-size: 100%; }
+  .ph-output-preview-dialog { inline-size: calc(100% - 16px); block-size: calc(100dvh - 16px); }
+  .ph-output-preview-shell { padding: var(--ph-space-md); }
+  .ph-output-preview-shell iframe { min-block-size: 240px; }
   .ph-pane-heading { align-items: flex-start; flex-direction: column; gap: var(--ph-space-xs); }
   .ph-pane-heading h2 { white-space: normal; }
   .ph-advanced-review > summary { align-items: flex-start; flex-direction: column; }

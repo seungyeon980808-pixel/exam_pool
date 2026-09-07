@@ -310,17 +310,20 @@ async def upload_source(job_id: int, file: UploadFile = File(...)) -> JobRead:
 
 
 @router.get("/jobs/{job_id}/outputs/{output_id}")
-def download_output(job_id: int, output_id: int) -> FileResponse:
+def download_output(job_id: int, output_id: int, preview: bool = False) -> FileResponse:
     job = _job_or_404(job_id)
     path = pdf_hwp_store.output_path(job_id, output_id)
     if path is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversion output not found")
     media_type = "application/pdf" if path.suffix.lower() == ".pdf" else "application/x-hwp"
     source_stem = Path(job.source_filename or job.name or "output").stem.strip() or "output"
-    return FileResponse(
-        path, media_type=media_type,
-        filename=f"{source_stem}_converted{path.suffix.lower()}",
-    )
+    response_options = {
+        "media_type": media_type,
+        "filename": f"{source_stem}_converted{path.suffix.lower()}",
+    }
+    if preview and media_type == "application/pdf":
+        response_options["content_disposition_type"] = "inline"
+    return FileResponse(path, **response_options)
 
 
 def _detect(job_id: int, preserve_success: bool) -> JobRead:

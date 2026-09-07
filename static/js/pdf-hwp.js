@@ -15,7 +15,7 @@
     cancelled: ["변환 취소됨", "이 작업은 중단되었습니다.", "error", "convert"],
     completed: ["변환 완료", "HWP 파일을 받을 수 있습니다.", "success", "complete"],
   };
-  const state = { initialized: false, currentId: null, recoveries: new Set(), autoRuns: new Set(), inFlight: new Set(), mutationSeq: new Map(), mutationQueue: new Map(), draftEdits: new Map(), operations: new Map(), startedAt: new Map(), finishedAt: new Map(), progressByJob: new Map(), batchStartedAt: null, batchFinishedAt: null, elapsedTimer: null, pendingFiles: [], jobEpoch: new Map(), dataEpoch: 0, jobs: [], pollTimer: null, autoStart: null, outputPicks: new Set(), outputPickKnown: new Set() };
+  const state = { initialized: false, currentId: null, recoveries: new Set(), autoRuns: new Set(), inFlight: new Set(), mutationSeq: new Map(), mutationQueue: new Map(), draftEdits: new Map(), operations: new Map(), startedAt: new Map(), finishedAt: new Map(), progressByJob: new Map(), batchStartedAt: null, batchFinishedAt: null, elapsedTimer: null, pendingFiles: [], jobEpoch: new Map(), dataEpoch: 0, jobs: [], pollTimer: null, autoStart: null, outputPicks: new Set(), outputPickKnown: new Set(), outputPreviewId: null };
 
   async function request(path, options) {
     let response;
@@ -413,6 +413,9 @@
   function readyHwp(job) {
     return (job?.outputs || []).find((entry) => entry.kind === "hwp" && entry.status === "ready");
   }
+  function readyPdf(job) {
+    return (job?.outputs || []).find((entry) => entry.kind === "pdf" && entry.status === "ready");
+  }
   function convertedFileName(job, output) {
     const raw = String(job?.source_filename || job?.name || "output");
     const stem = raw.replace(/\.[^.]+$/, "").trim() || "output";
@@ -432,6 +435,7 @@
         state.outputPickKnown.add(id);
       }
     });
+    if (state.outputPreviewId && !ids.has(String(state.outputPreviewId))) state.outputPreviewId = null;
   }
   function selectedDownloads() {
     return readyDownloads().filter((job) => state.outputPicks.has(String(job.id)));
@@ -447,7 +451,50 @@
     }
     box?.querySelectorAll(".ph-output-ready-item").forEach((row) => {
       row.classList.toggle("is-selected", state.outputPicks.has(row.dataset.jobId));
+      const isPreviewTarget = String(state.outputPreviewId) === row.dataset.jobId;
+      row.classList.toggle("is-preview-target", isPreviewTarget);
+      row.dataset.previewTarget = String(isPreviewTarget);
+      const hint = row.querySelector(".ph-output-preview-hint");
+      if (hint) hint.textContent = isPreviewTarget ? "미리보기 대상 · Space로 열기" : "클릭 후 Space로 미리보기";
+      const trigger = row.querySelector(".ph-output-preview-trigger");
+      if (trigger) {
+        trigger.setAttribute("aria-pressed", String(isPreviewTarget));
+        trigger.setAttribute("aria-label", `${trigger.dataset.filename}, ${isPreviewTarget ? "미리보기 대상으로 선택됨. Space 또는 Enter로 열기" : "미리보기 대상으로 선택"}`);
+      }
     });
+  }
+  function ensureOutputPreviewDialog() {
+    let dialog = EP.$("pdfHwpOutputPreview");
+    if (dialog) return dialog;
+    dialog = document.createElement("dialog"); dialog.id = "pdfHwpOutputPreview"; dialog.className = "ph-output-preview-dialog";
+    const shell = document.createElement("div"); shell.className = "ph-output-preview-shell";
+    const head = document.createElement("header"); head.className = "ph-output-preview-head";
+    const heading = document.createElement("div");
+    const eyebrow = document.createElement("span"); eyebrow.className = "ph-eyebrow"; eyebrow.textContent = "변환 결과 미리보기";
+    const title = document.createElement("strong"); title.id = "pdfHwpOutputPreviewTitle";
+    heading.append(eyebrow, title);
+    const close = document.createElement("button"); close.type = "button"; close.className = "nz-tb"; close.textContent = "닫기"; close.onclick = () => dialog.close();
+    head.append(heading, close);
+    const note = document.createElement("p"); note.textContent = "한글 설치 없이 함께 생성된 PDF로 결과를 확인합니다.";
+    const frame = document.createElement("iframe"); frame.id = "pdfHwpOutputPreviewFrame"; frame.title = "변환된 시험지 PDF 미리보기";
+    const fallback = document.createElement("a"); fallback.id = "pdfHwpOutputPreviewLink"; fallback.className = "nz-tb"; fallback.target = "_blank"; fallback.rel = "noopener"; fallback.textContent = "PDF를 새 창에서 열기";
+    shell.append(head, note, frame, fallback); dialog.appendChild(shell); document.body.appendChild(dialog);
+    dialog.setAttribute("aria-labelledby", title.id);
+    dialog.addEventListener("close", () => frame.removeAttribute("src"));
+    return dialog;
+  }
+  function openOutputPreview(job) {
+    const output = readyPdf(job);
+    if (!output) { showFailure("이 파일의 확인용 PDF가 준비되지 않았습니다."); return; }
+    state.outputPreviewId = String(job.id);
+    updateOutputSelectionBar(EP.$("pdfHwpOutput"));
+    const dialog = ensureOutputPreviewDialog();
+    const filename = convertedFileName(job, readyHwp(job));
+    const url = `${API_ROOT}/jobs/${encodeURIComponent(job.id)}/outputs/${encodeURIComponent(output.id)}?preview=true`;
+    EP.$("pdfHwpOutputPreviewTitle").textContent = filename;
+    EP.$("pdfHwpOutputPreviewFrame").src = url;
+    EP.$("pdfHwpOutputPreviewLink").href = url;
+    if (!dialog.open) dialog.showModal();
   }
   function renderPrimaryOutput() {
     const box = EP.$("pdfHwpOutput");
@@ -459,14 +506,15 @@
     if (!readyJobs.length) return;
     const head = document.createElement("div"); head.className = "ph-output-card-head";
     const title = document.createElement("strong"); title.textContent = readyJobs.length > 1 ? `변환 완료 파일 ${readyJobs.length}개` : "HWP 파일이 준비되었습니다";
-    const help = document.createElement("span"); help.textContent = "받을 파일을 고른 뒤 다운로드하세요. 파일 이름은 원본 이름 뒤에 _converted를 붙입니다.";
+    const help = document.createElement("span"); help.textContent = "체크박스는 다운로드 선택입니다. 파일 행을 클릭한 뒤 Space를 누르면 한글 없이 미리봅니다.";
     head.append(title, help);
     const list = document.createElement("ul"); list.className = "ph-output-ready-list"; list.setAttribute("aria-label", "변환 완료 파일");
     readyJobs.forEach((job) => {
       const output = readyHwp(job);
       const filename = convertedFileName(job, output);
       const row = document.createElement("li"); row.className = "ph-output-ready-item"; row.dataset.jobId = String(job.id);
-      const choice = document.createElement("label"); choice.className = "ph-output-choice";
+      const choice = document.createElement("div"); choice.className = "ph-output-choice";
+      const check = document.createElement("label"); check.className = "ph-output-check";
       const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = state.outputPicks.has(String(job.id));
       checkbox.setAttribute("aria-label", `${filename} 선택`);
       checkbox.onchange = () => {
@@ -474,10 +522,20 @@
         else state.outputPicks.delete(String(job.id));
         updateOutputSelectionBar(box);
       };
+      check.appendChild(checkbox);
+      const fileText = document.createElement("button"); fileText.type = "button"; fileText.className = "ph-output-file-text ph-output-preview-trigger"; fileText.dataset.filename = filename;
       const name = document.createElement("span"); name.className = "ph-output-filename"; name.textContent = filename;
-      choice.append(checkbox, name);
+      const previewHint = document.createElement("span"); previewHint.className = "ph-output-preview-hint";
+      fileText.append(name, previewHint); choice.append(check, fileText);
       const link = makeOutputLink(job, output, "받기"); link.classList.add("blu");
       link.setAttribute("aria-label", `${filename} 받기`);
+      fileText.onclick = () => {
+        state.outputPreviewId = String(job.id); fileText.focus(); updateOutputSelectionBar(box);
+      };
+      fileText.onkeydown = (event) => {
+        if (![" ", "Spacebar", "Enter"].includes(event.key)) return;
+        event.preventDefault(); openOutputPreview(job);
+      };
       row.append(choice, link); list.appendChild(row);
     });
     const actions = document.createElement("div"); actions.className = "ph-output-ready-actions";

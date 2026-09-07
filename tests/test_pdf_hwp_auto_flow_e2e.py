@@ -149,13 +149,19 @@ def test_completed_output_card_lists_each_ready_hwp_for_download() -> None:
                 "id": 11, "name": "first.pdf", "status": "completed", "revision": 3,
                 "source_filename": "first.pdf",
                 "capabilities": {"review_items": True, "typeset_selected": True},
-                "items": [], "outputs": [{"id": 101, "kind": "hwp", "status": "ready"}],
+                "items": [], "outputs": [
+                    {"id": 101, "kind": "hwp", "status": "ready"},
+                    {"id": 201, "kind": "pdf", "status": "ready"},
+                ],
             }
             second = {
                 "id": 12, "name": "second.pdf", "status": "completed", "revision": 3,
                 "source_filename": "second.pdf",
                 "capabilities": {"review_items": True, "typeset_selected": True},
-                "items": [], "outputs": [{"id": 102, "kind": "hwp", "status": "ready"}],
+                "items": [], "outputs": [
+                    {"id": 102, "kind": "hwp", "status": "ready"},
+                    {"id": 202, "kind": "pdf", "status": "ready"},
+                ],
             }
 
             def api(route: Route) -> None:
@@ -180,6 +186,19 @@ def test_completed_output_card_lists_each_ready_hwp_for_download() -> None:
             assert second_link.get_attribute("href").endswith("/jobs/12/outputs/102")
             assert second_link.get_attribute("download") == "second_converted.hwp"
             assert card.get_by_role("checkbox", name="first_converted.hwp 선택").is_checked()
+            first_row = card.locator(".ph-output-ready-item[data-job-id='11']")
+            first_row.get_by_text("first_converted.hwp", exact=True).click()
+            assert card.get_by_role("checkbox", name="first_converted.hwp 선택").is_checked()
+            assert first_row.get_attribute("data-preview-target") == "true"
+            page.keyboard.press("Space")
+            preview = page.locator("#pdfHwpOutputPreview")
+            assert preview.get_attribute("open") is not None
+            assert preview.get_by_text("first_converted.hwp", exact=True).is_visible()
+            assert preview.locator("iframe").get_attribute("src").endswith(
+                "/jobs/11/outputs/201?preview=true",
+            )
+            page.keyboard.press("Escape")
+            assert preview.get_attribute("open") is None
             card.get_by_role("checkbox", name="second_converted.hwp 선택").uncheck()
             assert card.get_by_role("button", name="선택한 파일 받기").is_enabled()
             card.get_by_role("button", name="선택 해제").click()

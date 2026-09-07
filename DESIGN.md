@@ -45,7 +45,7 @@ ExamPool is a dense operational authoring tool. Preserve the existing calm NEIS-
 - `ph-upload-panel`: empty, drop-active, pasted, uploading, validation-error; the PDF/image target accepts file selection, drag-and-drop, and Ctrl+V clipboard images without intercepting paste inside editable fields.
 - `ph-job-card`: uploaded, detecting, converting, partial-failure, failed, completed; the default surface is an abstract status summary, while item-level review remains an advanced disclosure.
 - `ph-status`: polite progress, assertive error, success, retry; progress updates preserve the user's selected file and current job context and expose the current phase plus an estimated remaining duration.
-- `ph-output-card`: lists every conversion job with a ready HWP; native checkboxes pick files, each row has a direct download, and `선택한 파일 받기` downloads the current selection. Download names are `{원본이름}_converted.hwp`.
+- `ph-output-card`: lists every conversion job with a ready HWP; native checkboxes pick files for batch download, while a separately focused row is the preview target. Clicking the non-checkbox area selects that row and Space or Enter opens its companion PDF in `ph-output-preview-dialog` without requiring Hangul. Each row keeps a direct download, and `선택한 파일 받기` downloads the current checkbox selection. Download names are `{원본이름}_converted.hwp`.
 - `ph-output-list`: empty and ready; each recorded output exposes a direct download link from the isolated PDF→HWP API.
 - `ph-palette-tools`: collapsed, loading, ready, uploading, success, and error; a quiet advanced disclosure that downloads the complete active `.hwpal` package and activates a user-edited replacement without exposing individual template internals.
 - `ph-review-toolbar`: mixed-selection summary with native select-all/clear controls; selection is persisted per detected item and never inferred only from DOM state.
@@ -63,7 +63,7 @@ ExamPool is a dense operational authoring tool. Preserve the existing calm NEIS-
 - A freshly loaded client must refuse raster conversion when `/api/pdf-hwp/runtime` is absent or does not advertise editable OCR. The assertive status explains that the standalone server must be restarted, and no conversion job is created on the stale runtime.
 - Job progress is readable without motion. Any busy indicator stops under `prefers-reduced-motion`.
 - Review selection uses native checkboxes with item-number labels, exposes a live selected count, and keeps batch actions keyboard reachable.
-- Completed HWP outputs use native checkboxes with `{원본}_converted` filename labels, expose a selected count, and keep per-file plus selected-file download actions keyboard reachable.
+- Completed HWP outputs use native checkboxes with `{원본}_converted` filename labels, expose a selected count, and keep per-file plus selected-file download actions keyboard reachable. Preview focus is independent of checkbox state, has a visible text cue, and opens the ready PDF with Space or Enter; Escape closes the dialog and restores row focus.
 - Manual-review items do not expose selection controls and are excluded from selected-count and typeset readiness calculations.
 - Source imagery is supplementary to the labelled editable draft; conversion remains operable when a preview cannot load.
 

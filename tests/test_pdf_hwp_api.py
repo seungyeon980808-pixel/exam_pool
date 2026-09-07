@@ -188,6 +188,30 @@ def test_output_download_is_scoped_to_owning_job(client: TestClient, tmp_path: P
     assert foreign.status_code == 404
 
 
+def test_ready_pdf_can_be_opened_inline_for_browser_preview(client: TestClient, tmp_path: Path) -> None:
+    job_id = client.post("/api/pdf-hwp/jobs", json={}).json()["id"]
+    pdf_path = tmp_path / "converted.pdf"
+    pdf_path.write_bytes(b"%PDF-1.7 preview")
+    with db.transaction() as connection:
+        connection.execute(
+            "UPDATE conversion_job SET source_filename='preview-source.pdf' WHERE id=?",
+            (job_id,),
+        )
+        output_id = connection.execute(
+            "INSERT INTO conversion_output(job_id,kind,status,file_path,sha256,size_bytes) "
+            "VALUES(?, 'pdf', 'ready', ?, 'preview', ?)",
+            (job_id, str(pdf_path), pdf_path.stat().st_size),
+        ).lastrowid
+
+    response = client.get(
+        f"/api/pdf-hwp/jobs/{job_id}/outputs/{output_id}?preview=true",
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"].startswith("inline;")
+
+
 def test_pdf_hwp_router_does_not_delegate_to_authoring_routes() -> None:
     # Given: the dedicated conversion route module.
     source = Path(routes_pdf_hwp.__file__).read_text(encoding="utf-8")
