@@ -148,26 +148,36 @@ def _script_glyphs(
                 baseline = float(chars[0]["origin"][1]) if chars else 0.0
                 bbox = tuple(float(value) for value in span.get("bbox", (0, 0, 0, 0)))
                 safe = ambiguous = superscript = ambiguous_superscript = False
-                if previous is not None and font == VERIFIED_EQUATION_FONT:
+                if previous is not None:
                     ratio = size / previous[1] if previous[1] else 0.0
                     delta = baseline - previous[2]
                     attached = previous[3][0] <= bbox[0] <= previous[3][2] + 2.0
                     suffix = bool(text) and FORMULA_PREFIX_RE.fullmatch(text) is not None
                     previous_is_base = bool(previous[4]) and previous[4][-1] != FRACTION_BAR
-                    same_equation_font = previous[0] == VERIFIED_EQUATION_FONT
+                    current_is_equation_font = font == VERIFIED_EQUATION_FONT
+                    previous_is_equation_font = previous[0] == VERIFIED_EQUATION_FONT
+                    latin_script_after_equation = (
+                        previous_is_equation_font
+                        and re.fullmatch(r"[A-Za-z0-9]+", text) is not None
+                    )
                     # 평가원 PDF의 단위는 본문 글꼴(cm, m, s) 뒤에 지수만
                     # HyhwpEQ로 붙는다. 글꼴이 다르다는 이유로 ²/³을 평문 숫자로
                     # 내리면 cm2, m/s2가 되므로, 라틴 단위도 안전한 밑글자로 인정한다.
                     previous_is_latin_unit = re.fullmatch(r"[A-Za-z]+", previous[4]) is not None
                     sub_geometry = (
-                        same_equation_font and 1.5 <= delta <= 4.5
+                        (
+                            current_is_equation_font and previous_is_equation_font
+                            or latin_script_after_equation
+                        )
+                        and 1.5 <= delta <= 4.5
                         and attached and suffix and previous_is_base
                     )
                     safe = sub_geometry and 0.60 <= ratio <= 0.72
                     ambiguous = sub_geometry and 0.55 <= ratio <= 0.78 and not safe
                     super_geometry = (
-                        -6.5 <= delta <= -2.0 and attached and suffix and previous_is_base
-                        and (same_equation_font or previous_is_latin_unit)
+                        current_is_equation_font
+                        and -6.5 <= delta <= -2.0 and attached and suffix and previous_is_base
+                        and (previous_is_equation_font or previous_is_latin_unit)
                     )
                     superscript = super_geometry and 0.60 <= ratio <= 0.72
                     ambiguous_superscript = (

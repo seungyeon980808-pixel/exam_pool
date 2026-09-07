@@ -35,12 +35,16 @@ def _corpus(codepoint: int, formula: str, *papers: str) -> GlyphMapping:
 
 
 _MAPPINGS: Final = (
-    _legacy(0xE000, "A"), _legacy(0xE001, "B"), _legacy(0xE003, "D"),
+    _legacy(0xE000, "A"), _legacy(0xE001, "B"),
+    _corpus(0xE002, "C", "p2_2020_06:q16", "local-HyhwpEQ-v1.13"),
+    _legacy(0xE003, "D"),
     _legacy(0xE004, "E"), _legacy(0xE005, "F"), _legacy(0xE007, "H"),
     _legacy(0xE008, "I"), _legacy(0xE00B, "L"), _legacy(0xE00C, "M"),
     _legacy(0xE00D, "N"), _legacy(0xE00F, "P"), _legacy(0xE010, "Q"),
     _legacy(0xE011, "R", "local-HyhwpEQ-v1.13-independent-specimen"),
-    _legacy(0xE012, "S"), _legacy(0xE013, "T"), _legacy(0xE015, "V"),
+    _legacy(0xE012, "S"), _legacy(0xE013, "T"),
+    _corpus(0xE014, "U", "p2_2020_06:q14", "local-HyhwpEQ-v1.13"),
+    _legacy(0xE015, "V"),
     _legacy(0xE016, "W", "local-HyhwpEQ-v1.13-independent-specimen"),
     _corpus(0xE00A, "K", "c1_2027_06:q17", "c1_2026_11:q16"),
     _corpus(0xE019, "Z", "c1_2026_06:q12", "local-HyhwpEQ-v1.13"),
@@ -61,7 +65,9 @@ _MAPPINGS: Final = (
     _corpus(0xE09D, "\\alpha", "b1_2026_11:q10", "local-HyhwpEQ-v1.13"),
     _corpus(0xE09E, "\\beta", "b1_2027_06:q11", "b1_2026_11:q10"),
     _corpus(0xE0A0, "\\delta", "c1_2027_06:q7", "c1_2026_11:q6"),
-    _legacy(0xE0A4, "\\theta"), _legacy(0xE0A7, "\\lambda"),
+    _legacy(0xE0A4, "\\theta"),
+    _corpus(0xE0A6, "\\kappa", "p2_2020_06:q14", "local-HyhwpEQ-v1.13"),
+    _legacy(0xE0A7, "\\lambda"),
     _corpus(0xE0AC, "{\\pi}", "p2_2026_11:q15", "local-HyhwpEQ-v1.13"),
     _legacy(0xE0AD, "\\rho"),
     _corpus(0xE0B1, "\\phi", "e2_2023_11:q7", "e2_2023_11:q19", "local-HyhwpEQ-v1.13"),
@@ -147,6 +153,12 @@ ALTERNATE_EMBEDDED_GLYPH_PROOFS: Final = {
         "7d4c5a3c5eb74ff988755a585dfb4c7445320e86f5a151ec8a34fe1a3e90bc34",
         (501, -5),
     ): ("f", "p1_2020_09:q15"),
+    (
+        0xE0EA,
+        "4628ebf9fe6b89d16071f4409b3ae51bfd55bbe6a1b051f4ef20496385d0b4f0",
+        "7d4c5a3c5eb74ff988755a585dfb4c7445320e86f5a151ec8a34fe1a3e90bc34",
+        (501, -5),
+    ): ("f", "p2_2020_06:q9"),
 }
 
 # Compatibility view only. Runtime authorization happens per occurrence.

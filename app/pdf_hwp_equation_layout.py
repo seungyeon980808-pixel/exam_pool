@@ -290,7 +290,14 @@ def normalize_equations(
                 and 0 < (word.bbox[1] + word.bbox[3] - bar.bbox[1] - bar.bbox[3]) / 2 < 18
             ]
             if below:
-                primary = min(below, key=lambda index: words[index].bbox[1])
+                primary = max(
+                    below,
+                    key=lambda index: (
+                        min(words[index].bbox[2], bar.bbox[2])
+                        - max(words[index].bbox[0], bar.bbox[0]),
+                        -words[index].bbox[1],
+                    ),
+                )
                 row = [
                     index for index in below
                     if abs(
